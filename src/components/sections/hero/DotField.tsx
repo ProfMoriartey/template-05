@@ -20,18 +20,23 @@ type Props = {
 const VERT = `#version 300 es
 in vec3 aDot; // x, y in CSS px, size 0..1
 uniform vec2 uSize;
-uniform float uPress, uCell, uDpr;
+uniform float uPress, uCell, uDpr, uTime;
 uniform vec3 uPointer; // x, y, strength
 out float vAlpha;
 void main() {
   float row = aDot.y / uSize.y;
   float size = aDot.z * smoothstep(row - 0.12, row + 0.02, uPress * 1.15);
   vec2 p = aDot.xy;
-  float d = distance(p, uPointer.xy);
-  float push = uPointer.z * exp(-d * d / (2.0 * 95.0 * 95.0));
-  p += normalize(p - uPointer.xy + 0.001) * push * 16.0;
-  size *= 1.0 + push * 0.9;
-  vAlpha = size > 0.03 ? 1.0 : 0.0;
+  vec2 away = p - uPointer.xy;
+  float d = length(away);
+  // a wide, soft falloff: dots ease aside a little instead of being shoved into a ring
+  float push = uPointer.z * exp(-d * d / (2.0 * 130.0 * 130.0));
+  // a faint ripple travelling outward from the pointer
+  float ripple = sin(d * 0.06 - uTime * 4.0) * push;
+  p += (away / max(d, 1.0)) * (push * 7.0 + ripple * 2.5);
+  // swell a little, but never past the cell, so neighbours never merge
+  size = min(size * (1.0 + push * 0.35 + ripple * 0.12), 0.94);
+  vAlpha = size > 0.06 ? 1.0 : 0.0;
   vec2 clip = (p / uSize) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
   gl_PointSize = size * uCell * uDpr;
@@ -81,7 +86,7 @@ export function DotField({ media, className, cell = 6, align = [0.3, 0.6], fill 
     gl.linkProgram(prog);
     gl.useProgram(prog);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uSize = u("uSize"), uPress = u("uPress"), uCell = u("uCell"), uDpr = u("uDpr"), uPointer = u("uPointer"), uColor = u("uColor");
+    const uTime = u("uTime"), uSize = u("uSize"), uPress = u("uPress"), uCell = u("uCell"), uDpr = u("uDpr"), uPointer = u("uPointer"), uColor = u("uColor");
     const buf = gl.createBuffer();
     const loc = gl.getAttribLocation(prog, "aDot");
     gl.enable(gl.BLEND);
@@ -120,13 +125,13 @@ export function DotField({ media, className, cell = 6, align = [0.3, 0.6], fill 
         for (let x = 0; x < cols; x++) {
           const i = (y * cols + x) * 4;
           let dark = 1 - (0.2126 * data[i] + 0.7152 * data[i + 1] + 0.0722 * data[i + 2]) / 255;
-          dark = Math.max(0, (dark - 0.1) / 0.9); // the palest sky prints nothing
-          dark = Math.pow(dark, 1.15);
+          dark = Math.max(0, (dark - 0.06) / 0.94); // the palest sky prints nothing
+          dark = Math.pow(dark, 1.1); // mid tones stay small, so big dots only land in the shadows
           // fade out under the headline (bottom-left) so the type stays readable
           const fy = Math.min(1, Math.max(0, (y / rows - 0.66) / 0.16));
           const fx = Math.min(1, Math.max(0, (0.55 - x / cols) / 0.25));
           dark *= 1 - 0.85 * fy * fy * (3 - 2 * fy) * fx * fx * (3 - 2 * fx);
-          if (dark > 0.08) out.push((x + 0.5 + (y % 2) * 0.5) * step, (y + 0.5) * step, Math.min(1, dark * 1.25));
+          if (dark > 0.07) out.push((x + 0.5 + (y % 2) * 0.5) * step, (y + 0.5) * step, Math.min(0.9, dark));
         }
       }
       count = out.length / 3;
@@ -149,6 +154,7 @@ export function DotField({ media, className, cell = 6, align = [0.3, 0.6], fill 
       ptr.y += (ptr.ty - ptr.y) * (snap ? 1 : 0.18);
       gl.uniform3f(uPointer, ptr.x, ptr.y, ptr.s);
       gl.uniform1f(uPress, state.press);
+      gl.uniform1f(uTime, performance.now() / 1000);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.POINTS, 0, count);

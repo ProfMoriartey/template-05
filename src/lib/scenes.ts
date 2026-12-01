@@ -78,7 +78,7 @@ function truss(c: Ctx, x0: number, y0: number, x1: number, y1: number, n: number
 }
 
 /** Ship-to-shore crane: two legs, a high frame and a long boom reaching out to the left. */
-function stsCrane(c: Ctx, x: number, base: number, s: number, col: string) {
+function stsCrane(c: Ctx, x: number, base: number, s: number, col: string | CanvasGradient) {
   c.strokeStyle = col;
   c.fillStyle = col;
   c.lineWidth = s * 0.045;
@@ -287,10 +287,26 @@ const scenes: Record<SceneName, (c: Ctx, w: number, h: number, r: () => number) 
     for (let i = 0; i < 40; i++) c.fillRect(r() * w, water + r() * (h - water), 8 + r() * 30, 1.5);
   },
   crane(c, w, h, r) {
-    sky(c, w, h, [[0, "#cfd9e6"], [0.7, "#f4f1ea"], [1, "#ffffff"]]);
-    sun(c, w * 0.75, h * 0.25, h * 0.4, "rgba(255,255,255,0.9)");
-    stsCrane(c, w * 0.55, h * 1.02, Math.min(h * 0.78, w * 0.52), "#141a26");
+    // a graded sky so it prints as fine dots, with a sun that clears them
+    // fades to white at the edges, so the printed sky has no hard border when the scene sits on a bigger canvas
+    c.fillStyle = "#fff";
+    c.fillRect(0, 0, w, h);
+    const haze = c.createRadialGradient(w * 0.5, h * 0.62, 0, w * 0.5, h * 0.62, w * 0.56);
+    haze.addColorStop(0, "#6f82a0");
+    haze.addColorStop(0.6, "#a3b0c4");
+    haze.addColorStop(1, "rgba(255,255,255,1)");
+    c.fillStyle = haze;
+    c.fillRect(0, 0, w, h);
+    sun(c, w * 0.78, h * 0.2, h * 0.55, "rgba(255,255,255,1)");
+    // steel lit from the upper right: lighter high up, darkest at the feet
+    const steel = c.createLinearGradient(w, 0, w * 0.2, h);
+    steel.addColorStop(0, "#5d6a80");
+    steel.addColorStop(0.55, "#2a3346");
+    steel.addColorStop(1, "#0b0f18");
+    stsCrane(c, w * 0.55, h * 1.02, Math.min(h * 0.78, w * 0.52), steel);
     stackRow(c, r, w * 0.02, w * 0.4, h, w * 0.06, h * 0.045, 4);
+    // haze: the sun washes out whatever sits in front of it
+    sun(c, w * 0.78, h * 0.2, h * 0.32, "rgba(255,255,255,0.55)");
   },
   rail(c, w, h, r) {
     sky(c, w, h, [[0, "#86a3c4"], [0.6, "#e3e6dc"], [1, "#e3e6dc"]]);

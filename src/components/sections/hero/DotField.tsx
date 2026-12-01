@@ -20,7 +20,7 @@ type Props = {
 const VERT = `#version 300 es
 in vec3 aDot; // x, y in CSS px, size 0..1
 uniform vec2 uSize;
-uniform float uPress, uCell, uDpr, uTime;
+uniform float uPress, uCell, uDpr;
 uniform vec3 uPointer; // x, y, strength
 out float vAlpha;
 void main() {
@@ -29,13 +29,12 @@ void main() {
   vec2 p = aDot.xy;
   vec2 away = p - uPointer.xy;
   float d = length(away);
-  // a wide, soft falloff: dots ease aside a little instead of being shoved into a ring
-  float push = uPointer.z * exp(-d * d / (2.0 * 130.0 * 130.0));
-  // a faint ripple travelling outward from the pointer
-  float ripple = sin(d * 0.06 - uTime * 4.0) * push;
-  p += (away / max(d, 1.0)) * (push * 7.0 + ripple * 2.5);
-  // swell a little, but never past the cell, so neighbours never merge
-  size = min(size * (1.0 + push * 0.35 + ripple * 0.12), 0.94);
+  // bell-shaped falloff (about 15 cells wide): a small star-shaped hole opens under the pointer
+  // and the dots around it crowd in and swell
+  float sigma = 15.0 * uCell;
+  float push = uPointer.z * exp(-d * d / (2.0 * sigma * sigma));
+  p += (away / max(d, 0.001)) * push * 2.3 * uCell;
+  size = min(size * (1.0 + push * 0.8), 1.25);
   vAlpha = size > 0.06 ? 1.0 : 0.0;
   vec2 clip = (p / uSize) * 2.0 - 1.0;
   gl_Position = vec4(clip.x, -clip.y, 0.0, 1.0);
@@ -86,7 +85,7 @@ export function DotField({ media, className, cell = 6, align = [0.3, 0.6], fill 
     gl.linkProgram(prog);
     gl.useProgram(prog);
     const u = (n: string) => gl.getUniformLocation(prog, n);
-    const uTime = u("uTime"), uSize = u("uSize"), uPress = u("uPress"), uCell = u("uCell"), uDpr = u("uDpr"), uPointer = u("uPointer"), uColor = u("uColor");
+    const uSize = u("uSize"), uPress = u("uPress"), uCell = u("uCell"), uDpr = u("uDpr"), uPointer = u("uPointer"), uColor = u("uColor");
     const buf = gl.createBuffer();
     const loc = gl.getAttribLocation(prog, "aDot");
     gl.enable(gl.BLEND);
@@ -154,7 +153,6 @@ export function DotField({ media, className, cell = 6, align = [0.3, 0.6], fill 
       ptr.y += (ptr.ty - ptr.y) * (snap ? 1 : 0.18);
       gl.uniform3f(uPointer, ptr.x, ptr.y, ptr.s);
       gl.uniform1f(uPress, state.press);
-      gl.uniform1f(uTime, performance.now() / 1000);
       gl.clearColor(0, 0, 0, 0);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.POINTS, 0, count);

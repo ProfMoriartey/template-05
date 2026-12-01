@@ -13,7 +13,7 @@ export function DotWordmark({ text, className }: { text: string; className?: str
     const cv = ref.current!;
     const ctx = cv.getContext("2d")!;
     type Dot = { x: number; y: number; ox: number; oy: number; vx: number; vy: number; s: number; r: number };
-    let dots: Dot[] = [], W = 0, H = 0, dpr = 1, raf = 0, onScreen = false;
+    let dots: Dot[] = [], W = 0, H = 0, dpr = 1, raf = 0, onScreen = false, step = 5;
     const ptr = { x: -1e4, y: -1e4, on: false };
     const colour = () => getComputedStyle(cv).color || "#fff";
 
@@ -21,7 +21,7 @@ export function DotWordmark({ text, className }: { text: string; className?: str
       W = cv.clientWidth;
       if (!W) return;
       const family = getComputedStyle(document.documentElement).getPropertyValue("--font-display").trim() || "sans-serif";
-      const step = W < 640 ? 3.4 : Math.max(4.5, W / 270);
+      step = W < 640 ? 3.4 : Math.max(4.5, W / 270);
       // measure the word so it spans the full width
       const m = document.createElement("canvas").getContext("2d")!;
       m.font = `800 100px ${family}`;
@@ -55,7 +55,7 @@ export function DotWordmark({ text, className }: { text: string; className?: str
       ctx.fillStyle = colour();
       ctx.beginPath();
       for (const d of dots) {
-        const r = d.r * (1 + d.s * 0.9);
+        const r = Math.min(d.r * (1 + d.s * 0.45), step * 0.55); // these dots start near full size, so they swell less than the hero's
         ctx.moveTo(d.x + r, d.y);
         ctx.arc(d.x, d.y, r, 0, Math.PI * 2);
       }
@@ -64,12 +64,13 @@ export function DotWordmark({ text, className }: { text: string; className?: str
 
     const tick = () => {
       raf = 0;
-      const R = Math.max(70, W * 0.07);
+      // the hero's push, scaled to letters that are only ~45 dots tall: a small hole, swollen dots around it
+      const sigma = step * 8, max = step * 2.2;
       let moving = false;
       for (const d of dots) {
         const dx = d.ox - ptr.x, dy = d.oy - ptr.y, dist = Math.hypot(dx, dy);
-        const f = ptr.on && dist < R ? 1 - dist / R : 0;
-        const push = f * f * R * 0.35;
+        const f = ptr.on ? Math.exp(-(dist * dist) / (2 * sigma * sigma)) : 0;
+        const push = f * max;
         const tx = d.ox + (dist ? (dx / dist) * push : 0), ty = d.oy + (dist ? (dy / dist) * push : 0);
         d.vx = (d.vx + (tx - d.x) * 0.14) * 0.72;
         d.vy = (d.vy + (ty - d.y) * 0.14) * 0.72;

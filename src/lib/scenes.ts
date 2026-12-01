@@ -89,7 +89,7 @@ function stsCrane(c: Ctx, x: number, base: number, s: number, col: string | Canv
   c.beginPath(); c.moveTo(x, base - s * 0.45); c.lineTo(x + legW, boomY); c.moveTo(x + legW, base - s * 0.45); c.lineTo(x, boomY); c.stroke();
   c.lineWidth = s * 0.02;
   truss(c, x - s * 1.25, boomY, x + legW + s * 0.55, boomY, 18, s * 0.07);
-  c.fillRect(x - s * 0.02, top - s * 0.25, s * 0.06, s * 0.27);
+  c.fillRect(x, top - s * 0.25, s * 0.06, s * 0.27); // the legs run straight up past the frame
   c.fillRect(x + legW, top - s * 0.25, s * 0.06, s * 0.27);
   c.lineWidth = s * 0.012;
   c.beginPath();
@@ -97,7 +97,7 @@ function stsCrane(c: Ctx, x: number, base: number, s: number, col: string | Canv
   c.moveTo(x + s * 0.03, top - s * 0.25); c.lineTo(x - s * 0.6, boomY);
   c.moveTo(x + legW + s * 0.03, top - s * 0.25); c.lineTo(x + legW + s * 0.55, boomY);
   c.stroke();
-  c.fillRect(x + legW * 0.1, boomY + s * 0.05, s * 0.16, s * 0.1); // cabin
+  c.fillRect(x - s * 0.42, boomY + s * 0.05, s * 0.14, s * 0.09); // cabin, out on the boom so the leg stays clean
   c.fillRect(x - s * 0.7, boomY + s * 0.04, s * 0.12, s * 0.06); // trolley
   c.beginPath(); c.moveTo(x - s * 0.64, boomY + s * 0.1); c.lineTo(x - s * 0.64, boomY + s * 0.5); c.stroke();
 }

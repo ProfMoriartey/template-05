@@ -1,0 +1,57 @@
+.section {
+  position: relative;
+  z-index: 3;
+  background: var(--paper);
+  padding: 120px var(--gutter) 96px;
+  --ht-ink: var(--accent);
+  --ht-paper: var(--paper);
+}
+.head { border-bottom: 1px solid var(--line-strong); padding-bottom: 20px; margin-bottom: 20px; }
+.title { margin: 0; font-size: clamp(3rem, 6vw, 6.5rem); }
+
+.grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: calc(var(--gutter) * 2); align-items: start; }
+
+.list { list-style: none; margin: 0; padding: 0; }
+.list li { border-bottom: 1px solid var(--line); }
+.list a { display: grid; grid-template-columns: 44px 1fr 28px; gap: 8px; padding: 16px 0; align-items: start; }
+.num { color: var(--accent); padding-top: 2px; }
+.meta { display: grid; gap: 6px; min-width: 0; }
+.meta > .type-mono { color: var(--ink-soft); font-size: 10px; }
+.itemTitle { font-size: clamp(1.05rem, 1.4vw, 1.3rem); line-height: 1.2; letter-spacing: -0.015em; }
+.summary { display: grid; grid-template-rows: 0fr; transition: grid-template-rows 0.6s var(--ease-out); }
+.summary > span { overflow: hidden; color: var(--ink-soft); font-size: 14px; max-width: 34em; }
+li[data-on] .summary { grid-template-rows: 1fr; }
+.go {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--paper);
+  font-size: 13px;
+  transform: scale(0);
+  transition: transform 0.5s var(--ease-out);
+}
+li[data-on] .go { transform: scale(1); }
+
+.side { position: sticky; top: calc(var(--header-h) + 20px); display: grid; gap: 10px; }
+.frame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
+.print {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(100% 0% 0% 0%);
+  transition: clip-path 0.9s var(--ease-out);
+}
+.print[data-on] { clip-path: inset(0% 0% 0% 0%); z-index: 2; }
+.print[data-past] { clip-path: inset(0% 0% 100% 0%); }
+.fill { position: absolute; inset: 0; }
+.caption { display: flex; justify-content: space-between; gap: 16px; align-items: center; font-size: 12px; }
+.caption a { display: inline-flex; gap: 6px; align-items: center; }
+.hint { color: var(--ink-soft); }
+
+@media (max-width: 899px) {
+  .grid { grid-template-columns: 1fr; }
+  .side { position: relative; top: auto; order: -1; }
+  .hint { display: none; }
+}
